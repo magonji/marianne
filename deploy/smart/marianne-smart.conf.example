@@ -1,0 +1,4 @@
+# /etc/marianne-smart.conf: el disco, por el UUID de una de sus particiones (lsblk -f).
+SMART_UUID=0123456789ABCDEF
+# Dónde deja la lectura (Marianne la lee por /host): este es el valor por defecto.
+#SMART_FILE=/var/lib/marianne-smart/wd.json

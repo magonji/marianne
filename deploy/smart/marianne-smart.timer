@@ -1,0 +1,11 @@
+# Every hour, and a couple of minutes after starting up (see README.md in this folder).
+[Unit]
+Description=Marianne: lectura SMART del disco externo cada hora
+
+[Timer]
+OnBootSec=2min
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+# Reads the external disk's SMART for Marianne (see README.md in this folder).
+[Unit]
+Description=Marianne: lectura SMART del disco externo
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/marianne-smart.conf
+ExecStart=/usr/local/sbin/marianne-smart

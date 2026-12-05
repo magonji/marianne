@@ -328,6 +328,9 @@ panels:
       - field: swap
       - field: disk                     # path: /datos para otro disco (por defecto /)
         alert_above: 90
+      - field: smart                    # la salud de un disco (README, «El SMART de un disco»)
+        name: SMART externo
+      - field: smart_sectors            # sus sectores dañados y su semana
 
   - title: Servicios
     source: servicios

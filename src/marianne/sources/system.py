@@ -7,18 +7,21 @@ import platform
 import re
 import socket
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import psutil
 
+from .. import smart
 from .base import Reading, Source, check_alert, format_number, make_fraction
 
-FIELDS = {"cpu", "load", "memory", "swap", "disk", "temperature", "uptime", "hostname", "platform", "summary"}
+FIELDS = {"cpu", "load", "memory", "swap", "disk", "temperature", "uptime", "hostname", "platform", "summary",
+          "smart", "smart_sectors"}
 LABELS = {
     "cpu": "CPU", "load": "Carga", "memory": "Memoria", "swap": "Swap", "disk": "Disco",
     "temperature": "Temperatura", "uptime": "Encendido", "hostname": "Equipo", "platform": "Sistema",
-    "summary": "",
+    "summary": "", "smart": "SMART", "smart_sectors": "Sectores",
 }
 
 
@@ -51,6 +54,8 @@ class SystemSource(Source):
                 return Reading(label, "", hidden=True, title=text_value(field, self.host))
             if field == "summary":
                 return self._summary(item)
+            if field in ("smart", "smart_sectors"):
+                return self._smart(item, label)
             if field in ("hostname", "platform", "uptime"):
                 return Reading(label, text_value(field, self.host), hidden=hidden)
             if field == "load":
@@ -70,6 +75,17 @@ class SystemSource(Source):
         return Reading(label, value, unit, fraction=make_fraction(number, item, unit), note=note,
                        alert=check_alert(item, number), hidden=hidden, wide_bar=unit == "%")
 
+
+    def _smart(self, item: dict[str, Any], label: str) -> Reading:
+        """A disk's SMART, from the file the server's collector leaves (see smart.py), each new
+        reading kept for the changes and the trend."""
+        path = item.get("file", smart.FILE)
+        state = smart.load(self.host / path.lstrip("/") if self.host else Path(path))
+        readings = smart.keep(item.get("history_file", smart.HISTORY_FILE), state["reading"])
+        now = datetime.now().astimezone()
+        if item["field"] == "smart":
+            return smart.status_reading(label, state, readings, now, item)
+        return smart.sectors_reading(label, item.get("disk_name", "Disco externo"), readings, now, item)
 
     def _summary(self, item: dict[str, Any]) -> Reading:
         """Uptime, load and temperature in one line: "ACTIVO 16 D 9 H · CARGA 0.27 0.30 0.27 · 56 °C".

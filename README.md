@@ -203,6 +203,34 @@ sudo loginctl enable-linger "$USER"
 El script corre como tu usuario, así que tiene que poder usar Docker (estar en el grupo
 `docker`). La página no tiene contraseña: cualquiera que la abra puede pedir la tarea.
 
+### El SMART de un disco
+
+El panel del servidor puede vigilar la salud (SMART) de un disco, por ejemplo uno externo por
+USB. Marianne no tiene permisos para preguntárselo al disco: lo hace cada hora un temporizador
+de systemd del servidor, que deja la respuesta de `smartctl` en un fichero que Marianne lee por
+`/host`. Cómo instalarlo, en [`deploy/smart/README.md`](deploy/smart/README.md).
+
+```yaml
+      - field: smart                    # PASSED · 38 °C · 4 321 h · hace 20 min
+        name: SMART externo
+        temperature_above: 50           # °C
+      - field: smart_sectors            # 610 PEND. ▲2 ▁▁▂▂▃▃▅ · REAS 0 · IRREC 0 · CRC 0
+```
+
+- **`smart`**: si pasa la comprobación de salud, su temperatura, sus horas encendido y cuándo
+  se leyó. En rojo si deja de pasarla (y en la franja de alarma), si pasa de `temperature_above`
+  (50 °C), si no se encuentra el disco, si `smartctl` falla o si la última lectura tiene más de
+  `stale_after` minutos (180). Con el disco en reposo no se despierta: muestra los últimos valores.
+- **`smart_sectors`**: los sectores pendientes (197), con lo que cambiaron desde la lectura
+  anterior y sus últimos 7 días, y los reasignados (5), irrecuperables (198) y errores CRC (199).
+  Si suben los reasignados, pendientes o irrecuperables, en rojo y en la franja de alarma durante
+  `change_hours` (24); si suben los CRC, en rojo (suele ser el cable o la conexión); si bajan los
+  pendientes, una buena noticia en la franja verde.
+
+Cada lectura se guarda en `history_file` (`data/smart.json`). Otras opciones: `file` (el que
+deja el temporizador, `/var/lib/marianne-smart/wd.json`) y `disk_name` (`Disco externo`, en las
+franjas).
+
 ## Configuración
 
 `config.example.yaml` tiene ejemplos comentados de todo. Resumen:
@@ -249,7 +277,7 @@ panels:
 | `ical` | Eventos de calendarios por su enlace iCal privado (`calendars:` una lista de `name` y `url`, mejor como `${ICAL_PERSONAL}` en `.env`: el enlace da acceso a todo el calendario). Un elemento lista los eventos de hoy (con hora de inicio y fin, o "todo el día"; ● el que está en curso) y, con la tecla de mañana (`M`), los de mañana | sin campos; opcional `name`, el título de la lista |
 | `metoffice` | Avisos meteorológicos del Met Office (`region`: el código de la región, `st` para Strathclyde; opcional `area`, solo los que la nombran, p. ej. `Glasgow`), del peor al más próximo, con hasta cuándo valen; un clic abre el texto completo | sin campos; opcionales `limit` (3), `alarm_from` (`amber`: desde qué nivel van a la franja de alarma) y `none_text` (sin avisos no sale nada; con él, una fila con ese texto, p. ej. `Sin avisos`) |
 | `rss` | Titulares de feeds RSS o Atom, del más reciente al más antiguo, con su antigüedad (`5 min`, `3 h`, `2 d`); un clic abre la noticia en un lector con el texto que trae el feed y, al final, el enlace a la web | `url:` (un feed) o `feeds:` (varios juntos), opcional `limit` (7). Las noticias repetidas (mismo enlace o titular casi igual, como cuando se republica para corregir una errata) salen una vez, la más reciente; `similar` (0.85) es cuánto se tienen que parecer, de 0 a 1 |
-| `system` | El equipo en el que corre Marianne | `field:` `cpu`, `load`, `memory`, `swap`, `disk` (con `path`, `/` por defecto), `temperature` (no en macOS), `uptime`, `hostname` (con `title: true`, como título del panel), `platform`, `summary` (tiempo encendido, carga y temperatura en una línea; opcionales `load_above` y `temperature_above`). Opción de la fuente: `host_root` (ver Docker) |
+| `system` | El equipo en el que corre Marianne | `field:` `cpu`, `load`, `memory`, `swap`, `disk` (con `path`, `/` por defecto), `temperature` (no en macOS), `uptime`, `hostname` (con `title: true`, como título del panel), `platform`, `summary` (tiempo encendido, carga y temperatura en una línea; opcionales `load_above` y `temperature_above`), `smart` y `smart_sectors` (la salud de un disco, ver Docker, «El SMART de un disco»). Opción de la fuente: `host_root` (ver Docker) |
 | `music` | Una carpeta de música para el iPod (ver abajo): `folder`, `key`, `cache`, `ratings`, `rescan_hours` | En un panel de acciones, un botón que abre el iPod (`name`, `icon`) |
 | `tasks` | Tareas del servidor pedidas desde un panel de acciones (ver Docker, «Tareas del servidor»): `folder` (`data/tasks`) | `task:` su nombre (minúsculas, números y guiones), `name`, `icon`; el botón dice si está en marcha y cómo fue la última vez |
 | `pomodoro` | Temporizador (`work`, `short_break`, `long_break` en minutos, `long_every`, `start_key`, `reset_key`) | `field:` `timer`, `status`, `count` |
